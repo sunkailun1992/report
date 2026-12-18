@@ -4,7 +4,7 @@
 
 当前项目从现有 Java 微服务工程骨架迁移而来，只保留基础工程、统一异常处理、DDL 入口、CI、脚本和 AI 编码规范；不包含任何历史服务业务代码，也不包含 `user` 服务中的用户、租户、角色、权限资源等业务类。
 
-个人公共库固定为 `com:utils:2.4.0`、`com:rpc-api:2.0.0`。个人与美联共用同一阿里云私有 Maven 地址：个人沿用 `com` group，公司保留 `com.kellen` group；artifact 名仍为 `utils` / `rpc-api`，Java package 不随 Maven 坐标改变。公共库须先完成 Maven Local 验证并独立发布私库，消费者再按精确坐标拉取；已有同版制品不得覆盖。
+个人公共库固定为 `com:utils:2.5.0`、`com:rpc-api:2.0.0`。个人与美联共用同一阿里云私有 Maven 地址：个人沿用 `com` group，公司保留 `com.kellen` group；artifact 名仍为 `utils` / `rpc-api`，Java package 不随 Maven 坐标改变。公共库须先完成 Maven Local 验证并独立发布私库，消费者再按精确坐标拉取；已有同版制品不得覆盖。
 
 ## 启动入口
 
@@ -198,7 +198,7 @@ bash scripts/check-secrets.sh
 
 ## 通用安全与架构同步
 
-公共安全依赖精确固定为 `com:utils:2.4.0`。Actuator 除 health 外要求运行时配置 `security.actuator.token` 并在 `actuatorReq` 请求头提交令牌；缺失或错误令牌一律拒绝。令牌由独立环境配置提供，不写入仓库。隔离的消费者回归测试只装配真实 MVC/Actuator 与安全链，不连接 Nacos、数据库、MQ 或远程服务；它不替代目标环境验收。
+公共安全依赖精确固定为 `com:utils:2.5.0`。Actuator 除 health 外要求运行时配置 `security.actuator.token` 并在 `actuatorReq` 请求头提交令牌；缺失或错误令牌一律拒绝。令牌由独立环境配置提供，不写入仓库。隔离的消费者回归测试只装配真实 MVC/Actuator 与安全链，不连接 Nacos、数据库、MQ 或远程服务；它不替代目标环境验收。
 
 版本由 `1.0.3` 升到 `1.0.4`，保持空业务骨架；未引入医疗报告、患者、问卷、CGA、医院投递与业务 DDL。
 
@@ -257,3 +257,5 @@ Admin/Zipkin 模板与三 profile 的 imports 已退役。服务 JVM 的可选 O
 `1.4.7` 将 `com:utils` 升到 `2.3.0`，Spring Boot 升到 `4.1.3`、Spring Cloud 升到 `2025.1.5`（4.0.x 的免费支持 2026-12-31 结束）：本服务生产代码不变。Boot 4.1 把 OAuth2 资源服务器的自动配置拆成解码器与过滤器链两个类，测试里的类名一换二，行为不变。回滚：退回 `1.4.6`（Boot 4.0.9、utils 2.2.6）。
 
 `1.4.8` 将 `com:utils` 升到 `2.4.0`（S3 兼容存储改用 AWS SDK v2、删除 MinIO，本服务不用对象存储）：生产代码、接口与配置不变。迁移测试移到 `src/integrationTest`，改由 CI 起临时 PostgreSQL 18 容器，不再需要 NAS 上的测试库和 `FLEET_PG_TEST` 开头的环境变量；CI 逐类核对实际执行数，有跳过就失败；本机没有 Docker 时整类跳过。回滚：退回 `1.4.7`（utils 2.3.0），没有数据库变更。
+
+`1.4.9` 将 `com:utils` 升到 `2.5.0`、容器测试夹具 `com:fleet-test-support` 升到 `1.1.0`（服务间熔断、并发上限与超时，kellen-workspace 设计稿 `docs/superpowers/specs/2026-12-15-service-resilience-design.md`）：生产代码不变，没有数据库变更。本服务只改一处配置：借数据库连接最多等待从 3000 毫秒改为 1000 毫秒，比 Dubbo 调用方的超时（Triple 缺省 3 秒）短，提供方先放弃；`DataSourcePoolTest` 在真实建出的两个 Druid 池上核对（键名写错时 Druid 退回不限时等待，用例会失败）。随 utils 对本服务生效的是调用方一侧：经 Dubbo 向 user 取业务上下文、经内部 HTTP 向 user 申请事务令牌和取公钥，都按目标与泳道熔断并限制并发（开关 `fleet.resilience.mode` 在 Nacos `traffic-governance.yaml`，没配时按 off，改了不用重启）；内部 HTTP 连接、Redis 命令与连接、取 Keycloak 元数据与公钥的超时收紧，改了要重启。本服务没有 Dubbo 提供方，提供方的并发上限与异常出口整形暂时用不到。键与缺省值见 `docs/ai-coding/ENVIRONMENT_CONFIG_SPEC.md`「服务间熔断与超时」。回滚：先把 `fleet.resilience.mode` 切回 `observe` 或 `off`（立即生效），再退回 `1.4.8`（utils 2.4.0，等待 3000 毫秒）。
