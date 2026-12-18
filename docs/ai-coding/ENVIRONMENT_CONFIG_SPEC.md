@@ -34,9 +34,11 @@ config 与 discovery 共用 custom.nacos-ip/custom.namespace。Dubbo、Nacos AI 
 | `fleet.resilience.targets."[目标]".*`（个别目标另设） | 同上 | 无 | `{}` | 不用重启 |
 | `fleet.http.internal.connect-timeout` | `report-spring.yaml`（模板未写） | 2s | — | 重启 |
 | `fleet.security.oauth2.jwk-set.connect-timeout`、`read-timeout`（读是整次请求的时限） | `report-spring.yaml`（模板未写） | 2s、5s | — | 重启 |
-| `spring.data.redis.timeout` | `DEFAULT_GROUP/redis.yaml` | Lettuce 60 秒，Redisson 3 秒 | 1s | 重启 |
+| `spring.data.redis.timeout` | `DEFAULT_GROUP/redis.yaml` | Redisson 3 秒（本服务的 Redis 只走 Redisson） | 1s | 重启 |
 | `spring.data.redis.connect-timeout` | 同上 | 10 秒 | 2s | 重启 |
-| `spring.datasource.dynamic.druid.max-wait`（毫秒） | 本仓库 `application.yml` | Druid 不限时等待 | 1000（原 3000） | 重启 |
+| `spring.datasource.dynamic.druid.max-wait`（毫秒） | 本仓库 `application.yml`：1000（原 3000）；`report-spring.yaml` 写同名键可覆盖 | Druid 不限时等待 | — | 重启（改 `application.yml` 要重新打包） |
 
 - 开关只管熔断与并发上限，表里的超时不随它变。
+- Redisson 只重发 1 次（原 4 次）、间隔 100–200 毫秒，写在 utils 代码里，不是配置项；按模板的命令超时 1 秒，Redis 卡住时一条命令最坏约 2.2 秒。
+- 本服务对 user 有两个熔断目标：Dubbo 的 `com.kellen.security.oauth2.UserContextRpcService` 与内部 HTTP 的 `user`。在 `fleet.resilience.targets` 里另设时用这两个名字，带点的接口全名写成 `"[com.kellen.security.oauth2.UserContextRpcService]"`。
 - 本服务没有 Dubbo 提供方，`fleet.resilience.max-concurrent-requests` 与提供方异常的出口整形暂时用不到；内部 HTTP 只有上面两处 `restClient`，都自带 5 秒时限，`fleet.http.internal` 除连接超时外的键不影响本服务。全部键见 utils 的 `docs/ai-coding/ENVIRONMENT_CONFIG_SPEC.md`「服务间熔断与超时（2.5.0 起）」。
