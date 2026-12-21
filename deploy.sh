@@ -54,7 +54,8 @@ start_application() {
 }
 
 stop_application() {
-   checkjavapid=`ps -ef | grep java | grep ${APP_NAME} | grep -v grep |grep -v 'deploy.sh'| awk '{print$2}'`
+   # 按完整 jar 路径找进程：应用名 report 太短，只按它匹配会把命令行里带 report 的其他 Java 进程一起杀掉。
+   checkjavapid=`ps -ef | grep java | grep -F -- "${JAR_NAME}" | grep -v grep |grep -v 'deploy.sh'| awk '{print$2}'`
 
    if [[ ! $checkjavapid ]];then
       echo -e "\rno java process"
@@ -67,7 +68,7 @@ stop_application() {
    do
         sleep 1
         COSTTIME=$(($times - $e ))
-        checkjavapid=`ps -ef | grep java | grep ${APP_NAME} | grep -v grep |grep -v 'deploy.sh'| awk '{print$2}'`
+        checkjavapid=`ps -ef | grep java | grep -F -- "${JAR_NAME}" | grep -v grep |grep -v 'deploy.sh'| awk '{print$2}'`
         if [[ $checkjavapid ]];then
             kill -9 $checkjavapid
             echo -e  "\r        -- stopping java lasts `expr $COSTTIME` seconds."
