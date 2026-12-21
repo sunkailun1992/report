@@ -1,6 +1,7 @@
 #!/bin/bash
 
 # 修改APP_NAME为云效上的应用名
+# 应用名不再带版本号；从旧名切过来的第一次部署前，先手动停掉按旧 jar 路径启动的进程，否则停不到它、健康检查还会被它应答。
 APP_NAME=report
 
 
@@ -8,7 +9,7 @@ PROG_NAME=$0
 ACTION=$1
 APP_START_TIMEOUT=300    # 等待应用启动的时间
 APP_PORT=7600          # 应用端口
-HEALTH_CHECK_URL=http://127.0.0.1:${APP_PORT}  # 应用健康检查URL
+HEALTH_CHECK_URL=http://127.0.0.1:${APP_PORT}/actuator/health  # 应用健康检查URL；根路径要令牌会回 401，只有健康检查免令牌
 APP_HOME=/home/admin/${APP_NAME} # 从package.tgz中解压出来的jar包放到这个目录下
 JAR_NAME=${APP_HOME}/target/${APP_NAME}.jar # jar包的名字
 JAVA_OUT=${APP_HOME}/logs/start.log  #应用的启动日志
