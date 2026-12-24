@@ -1,14 +1,15 @@
 #!/bin/bash
 
 # 修改APP_NAME为云效上的应用名
-APP_NAME=report-1.0.2
+# 应用名不再带版本号；从旧名切过来的第一次部署前，先手动停掉按旧 jar 路径启动的进程，否则停不到它、健康检查还会被它应答。
+APP_NAME=report
 
 
 PROG_NAME=$0
 ACTION=$1
 APP_START_TIMEOUT=300    # 等待应用启动的时间
 APP_PORT=7600          # 应用端口
-HEALTH_CHECK_URL=http://127.0.0.1:${APP_PORT}  # 应用健康检查URL
+HEALTH_CHECK_URL=http://127.0.0.1:${APP_PORT}/actuator/health  # 应用健康检查URL；根路径要令牌会回 401，只有健康检查免令牌
 APP_HOME=/home/admin/${APP_NAME} # 从package.tgz中解压出来的jar包放到这个目录下
 JAR_NAME=${APP_HOME}/target/${APP_NAME}.jar # jar包的名字
 JAVA_OUT=${APP_HOME}/logs/start.log  #应用的启动日志
@@ -54,7 +55,8 @@ start_application() {
 }
 
 stop_application() {
-   checkjavapid=`ps -ef | grep java | grep ${APP_NAME} | grep -v grep |grep -v 'deploy.sh'| awk '{print$2}'`
+   # 按完整 jar 路径找进程：应用名 report 太短，只按它匹配会把命令行里带 report 的其他 Java 进程一起杀掉。
+   checkjavapid=`ps -ef | grep java | grep -F -- "${JAR_NAME}" | grep -v grep |grep -v 'deploy.sh'| awk '{print$2}'`
 
    if [[ ! $checkjavapid ]];then
       echo -e "\rno java process"
@@ -67,7 +69,7 @@ stop_application() {
    do
         sleep 1
         COSTTIME=$(($times - $e ))
-        checkjavapid=`ps -ef | grep java | grep ${APP_NAME} | grep -v grep |grep -v 'deploy.sh'| awk '{print$2}'`
+        checkjavapid=`ps -ef | grep java | grep -F -- "${JAR_NAME}" | grep -v grep |grep -v 'deploy.sh'| awk '{print$2}'`
         if [[ $checkjavapid ]];then
             kill -9 $checkjavapid
             echo -e  "\r        -- stopping java lasts `expr $COSTTIME` seconds."
