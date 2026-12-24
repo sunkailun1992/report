@@ -63,7 +63,7 @@ custom:
 
 该本机私有文件由同级 `utils/ops` 的受控环境入口生成，权限保持 `0600`，仅保存 Nacos 引导键，已按精确路径忽略；不要提交地址、用户名或密码，也不要把 shell dotenv 原文直接当 properties。它只是开发机给进程提供引导变量的一种方式：OS 环境变量优先于私有文件，服务器、容器与 Kubernetes 上直接用进程环境变量，原 launcher 的 env 注入仍然有效。地址读 `GITHUB_NACOS_SERVER_ADDR`，命名空间（也就是环境名）读 `GITHUB_NACOS_NAMESPACE`，都不带默认值；没提供时启动必须失败，不会尝试本机 Nacos，也不会落到别的环境；但变量设成空串不算没提供，不报错，地址会回落到 `127.0.0.1:8848`、命名空间会被当成 public，所以私有文件与环境里不要留空的键。
 
-显式 `spring.profiles.active` 可覆盖默认 `APP_ENV=dev`；仅选择 `test` 或 `prod` 时不读取 dev 私有文件，五个引导变量（`GITHUB_NACOS_SERVER_ADDR`、`GITHUB_NACOS_NAMESPACE`、`GITHUB_NACOS_GROUP`、`GITHUB_NACOS_USERNAME`、`GITHUB_NACOS_PASSWORD`）由进程环境变量或托管启动给的配置提供，地址或命名空间没有时启动失败。控制台入口端口 `18080` 与 SDK 配置/注册服务端口 `8848` 不可混用；SDK 还需能访问 gRPC 端口 `9848`。真实主机与凭据只放在部署方的私有输入里（本机私有配置、目标机的环境文件或集群 Secret）。完整约定见 `docs/ai-coding/ENVIRONMENT_CONFIG_SPEC.md`。
+显式 `spring.profiles.active` 可覆盖默认 `APP_ENV=dev`；仅选择 `test` 或 `prod` 时不读取 dev 私有文件，五个引导变量（`GITHUB_NACOS_SERVER_ADDR`、`GITHUB_NACOS_NAMESPACE`、`GITHUB_NACOS_GROUP`、`GITHUB_NACOS_USERNAME`、`GITHUB_NACOS_PASSWORD`）由进程环境变量或托管启动给的配置提供，地址或命名空间没有时启动失败。服务器、容器与 Kubernetes 上必须显式给 `APP_ENV=test` 或 `prod`；不给时缺省是 `dev`，那是开发机形态：网关不注册、主端口只监听 `127.0.0.1`，别的机器连不上；其余 Java 服务改用灰度服务名 `<服务名>-canary-<标签>`，按原服务名找不到，没带灰度授权的业务请求一律拒绝，Nacos 的 `local-canary.yaml` 没标就绪时也不注册；`test`、`prod` 没有这些设置，网关在 `prod` 下另外缺省关闭 Swagger UI 与 OpenAPI 文档。控制台入口端口 `18080` 与 SDK 配置/注册服务端口 `8848` 不可混用；SDK 还需能访问 gRPC 端口 `9848`。真实主机与凭据只放在部署方的私有输入里（本机私有配置、目标机的环境文件或集群 Secret）。完整约定见 `docs/ai-coding/ENVIRONMENT_CONFIG_SPEC.md`。
 
 ### 远程配置列表
 
