@@ -14,7 +14,7 @@
 - 长期分支只保留 `main`（正式主干），禁止 force push 和删除，不再创建 `test`、`preprod`。新任务 fetch 后从最新 `origin/main` 的确定 SHA 建独立短分支，续作可复用已核实归属的本功能分支，保留其他会话与无关 dirty。
 - 完整功能包含必要代码、测试、文档、migration、公共契约和依赖。候选按最新 main 加完整功能及必需跨仓配套验证，不逐提交拼装常规交付。
 - 完整功能合入 main、远端 refs 和包含关系核实后，清理本次已结束的本地及远端短分支。未合入、用途不明或被其他 worktree 占用的分支不能删；`main` 永久排除在短分支清理外。详情见 `docs/ai-coding/BRANCHING_SPEC.md`。
-- Git 分支不自动切换 profile 或触发部署。开发机用 APP_ENV=dev；Nacos 的地址、命名空间、账号、口令写在三个 profile 的 application-<profile>.yml 里当缺省值（维护者 2026-12-25 定，不要再去掉），每个 profile 只连自己的环境，同名变量 GITHUB_NACOS_* 或服务根私有的 config/application-<profile>.yml（旧 .properties 仍兼容）可以覆盖；base application.yml 不改写，部署另行配置与验收。
+- Git 分支不自动切换 profile 或触发部署。每个服务只有一份 application-prod.yml，缺省 profile 就是 prod（维护者 2026-12-26 定，不要再加 dev、test）；灰度实例用 APP_ENV=prod,canary，见 utils 的 docs/ai-coding/CANARY_SPEC.md。Nacos 的地址、命名空间、账号、口令写在里面当缺省值（维护者 2026-12-25 定，不要再去掉），同名变量 GITHUB_NACOS_* 或服务根私有的 config/application-prod.yml 可以覆盖；部署另行配置与验收。
 - 按风险执行编译、测试、安全专项检查及必要独立验证；Review 是补充，不新增人工代码审批。只按已有用户授权执行提交、推送、合并、tag、制品和部署；纯规范不升业务版本或重复发布 Maven 制品。
 - 维护者本人，以及维护者本机用维护者账号运行的 Claude / Codex 会话，可以直接合并到 `main`：合并前本机验证命令全过，合并后看 CI，红了马上修。推送后读回精确提交的 CI 结论。
 - 云端会话（`CLAUDE_CODE_REMOTE=true`，或会话里没有本机配置）只推会话分支，由维护者或本机会话合并。其他人的代码走 PR：CI 全绿、维护者审核批准、评审对话解决后再合并。代理不修改 ruleset 与仓库权限，除非用户当场明确要求。
@@ -51,7 +51,7 @@
 
 ## 项目边界
 
-- 个人公共库固定使用 `com:utils:2.5.0` 与 `com:rpc-api:2.0.0`；公司库保留 `com.kellen:utils` 与 `com.kellen:rpc-api`。双方共用同一阿里云私有 Maven 地址，沿用各自 group 坐标隔离，不改 Java package，也不迁移到另一仓库或 GitHub Packages。
+- 个人公共库只用 `com:utils`（版本以 `build.gradle` 为准）与 `com:rpc-api:2.0.0`；公司库保留 `com.kellen:utils` 与 `com.kellen:rpc-api`。双方共用同一阿里云私有 Maven 地址，沿用各自 group 坐标隔离，不改 Java package，也不迁移到另一仓库或 GitHub Packages。
 
 - `report` 当前只定义报告服务工程边界，业务表、Controller、Service、Mapper、RPC 契约和权限码都需要在真实报告需求明确后再补。
 - 新增报告生成、上传、解析、归档、导出、审核、分享、通知或异步任务时，必须优先沿用 `docs/ai-coding/AI_DESIGN_PATTERN_GUIDE.md` 中的 Service Layer、Strategy、Observer、State、Pipeline、Adapter 等项目适用模式。
